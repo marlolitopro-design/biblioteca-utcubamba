@@ -1115,7 +1115,7 @@ def editar_alumno(usuario_id):
     flash('Datos del estudiante actualizados correctamente.', 'success')
     return redirect(url_for('listar_alumnos'))
 
-@app.route('/admin/alumnos/reset-password/<int:usuario_id>', methods=['POST'])
+@app.route('/admin/alumnos/reset/<int:usuario_id>', methods=['POST'])
 def reset_password_alumno(usuario_id):
     if not session.get('usuario') or session['usuario']['rol'] != 'ADMIN':
         return redirect(url_for('login'))

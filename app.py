@@ -1115,6 +1115,29 @@ def editar_alumno(usuario_id):
     flash('Datos del estudiante actualizados correctamente.', 'success')
     return redirect(url_for('listar_alumnos'))
 
+@app.route('/admin/alumnos/reset-password/<int:usuario_id>', methods=['POST'])
+def reset_password_alumno(usuario_id):
+    if not session.get('usuario') or session['usuario']['rol'] != 'ADMIN':
+        return redirect(url_for('login'))
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT dni, nombres, apellidos FROM Usuarios WHERE usuario_id = ? AND rol = 'ALUMNO'",
+        (usuario_id,)
+    )
+    fila = cursor.fetchone()
+    if fila:
+        dni = str(fila[0]).strip()
+        cursor.execute(
+            "UPDATE Usuarios SET password_hash = ? WHERE usuario_id = ?",
+            (generate_password_hash(dni), usuario_id)
+        )
+        conn.commit()
+        flash(f'Contraseña de {fila[1]} {fila[2]} restablecida a su DNI ({dni}).', 'success')
+    conn.close()
+    return redirect(url_for('listar_alumnos'))
+
 @app.route('/admin/alumnos/eliminar/<int:usuario_id>', methods=['POST'])
 def eliminar_alumno(usuario_id):
     if not session.get('usuario') or session['usuario']['rol'] != 'ADMIN':
@@ -1459,10 +1482,13 @@ def eliminar_libro(libro_id):
 
 @app.errorhandler(404)
 def pagina_no_encontrada(e):
-    if request.path == '/favicon.ico' or request.path.startswith('/static/'):
-        return '', 204
-    flash('La página solicitada no existe.', 'warning')
-    return redirect(url_for('catalogo'))
+    return """
+    <div style="font-family:sans-serif;text-align:center;margin-top:80px;">
+        <h2>404 — Página no encontrada</h2>
+        <p>La ruta solicitada no existe en SIGEB.</p>
+        <a href="/catalogo" style="padding:10px 18px;background:#0f2b48;color:#fff;text-decoration:none;border-radius:6px;">Volver al Catálogo</a>
+    </div>
+    """, 404
 
 @app.errorhandler(500)
 def error_interno(e):

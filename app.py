@@ -1086,6 +1086,96 @@ def crear_alumno():
     flash(f'¡Estudiante {nombres} {apellidos} registrado exitosamente!', 'success')
     return redirect(url_for('listar_alumnos'))
 
+@app.route('/admin/alumnos/importar', methods=['POST'])
+def importar_alumnos():
+    if not session.get('usuario') or session['usuario']['rol'] != 'ADMIN':
+        return redirect(url_for('login'))
+
+    archivo = request.files.get('archivo_excel')
+    carrera_id = request.form.get('carrera_id', '').strip()
+    ciclo = request.form.get('ciclo', '').strip()
+
+    if not archivo or not archivo.filename.lower().endswith('.xlsx'):
+        flash('Debe seleccionar un archivo Excel válido (.xlsx).', 'warning')
+        return redirect(url_for('listar_alumnos'))
+
+    c_id = int(carrera_id) if carrera_id and carrera_id.isdigit() else None
+    c_ciclo = parse_ciclo(ciclo)
+    if not c_id:
+        flash('Debe seleccionar la carrera del aula.', 'warning')
+        return redirect(url_for('listar_alumnos'))
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        wb = openpyxl.load_workbook(archivo, data_only=True)
+        ws = wb.active
+
+        cursor.execute("SELECT dni FROM Usuarios")
+        existentes = {str(r[0]).strip() for r in cursor.fetchall()}
+
+        nuevos = []
+        omitidos = 0
+
+        for fila in ws.iter_rows(values_only=True):
+            if not fila or all(v is None for v in fila):
+                continue
+
+            dni_raw = fila[0]
+            if isinstance(dni_raw, float):
+                dni = str(int(dni_raw))
+            else:
+                dni = str(dni_raw or '').strip()
+
+            # Salta encabezados (como "DNI") o filas sin DNI válido de 8 dígitos
+            if not (len(dni) == 8 and dni.isdigit()):
+                if dni.upper() not in ('DNI', 'NRO', 'N°', ''):
+                    omitidos += 1
+                continue
+
+            if dni in existentes:
+                omitidos += 1
+                continue
+
+            # Soporta 2 columnas (DNI | APELLIDOS Y NOMBRES) o 3 columnas (DNI | NOMBRES | APELLIDOS)
+            col2 = str(fila[1] or '').strip() if len(fila) > 1 else ''
+            col3 = str(fila[2] or '').strip() if len(fila) > 2 and fila[2] else ''
+
+            if col3:
+                nombres = col2.title()
+                apellidos = col3.title()
+            else:
+                partes = col2.split()
+                if len(partes) >= 3:
+                    apellidos = " ".join(partes[:2]).title()
+                    nombres = " ".join(partes[2:]).title()
+                elif len(partes) == 2:
+                    apellidos = partes[0].title()
+                    nombres = partes[1].title()
+                else:
+                    omitidos += 1
+                    continue
+
+            existentes.add(dni)
+            nuevos.append((dni, nombres, apellidos, generate_password_hash(dni), c_id, c_ciclo))
+
+        if nuevos:
+            cursor.executemany("""
+                INSERT INTO Usuarios (dni, nombres, apellidos, password_hash, rol, carrera_id, ciclo, estado)
+                VALUES (?, ?, ?, ?, 'ALUMNO', ?, ?, 'ACTIVO')
+            """, nuevos)
+            conn.commit()
+
+        flash(f'¡Importación completada! {len(nuevos)} estudiante(s) registrado(s) y {omitidos} omitido(s) (duplicados o inválidos).', 'success' if nuevos else 'warning')
+    except Exception:
+        conn.rollback()
+        flash('No se pudo leer el archivo Excel. Verifica que sea un .xlsx válido.', 'danger')
+    finally:
+        conn.close()
+
+    return redirect(url_for('listar_alumnos'))
+
 @app.route('/admin/alumnos/editar/<int:usuario_id>', methods=['POST'])
 def editar_alumno(usuario_id):
     if not session.get('usuario') or session['usuario']['rol'] != 'ADMIN':

@@ -49,16 +49,19 @@
         <div class="d-flex align-items-center gap-2">
             <span class="badge bg-primary d-none d-md-inline-block">Modo Lectura Activo</span>
             <span class="badge bg-success small"><i class="bi bi-shield-check me-1"></i>Acceso Concurrente Libre</span>
+            {% if libro.archivo_pdf_url %}
+            <button type="button" onclick="togglePantallaCompleta()" class="btn btn-outline-light btn-sm">
+                <i class="bi bi-arrows-fullscreen me-1"></i> Pantalla Completa
+            </button>
+            {% endif %}
         </div>
     </div>
 
     <!-- Visor Embebido de PDF -->
     <div class="visor-container">
         {% if libro.archivo_pdf_url %}
-            <!-- Carga el archivo PDF local de static/uploads/ -->
-            <iframe src="{{ media_url(libro.archivo_pdf_url) }}" allowfullscreen></iframe>
+            <iframe id="visorPdf" src="{{ media_url(libro.archivo_pdf_url) }}" allowfullscreen></iframe>
         {% else %}
-            <!-- Mensaje en caso de que no tenga archivo cargado aún -->
             <div class="d-flex flex-column justify-content-center align-items-center h-100 text-white text-center p-4">
                 <i class="bi bi-file-earmark-pdf fs-1 text-danger mb-3"></i>
                 <h5>Archivo PDF pendiente de carga física</h5>
@@ -69,5 +72,17 @@
             </div>
         {% endif %}
     </div>
+
+    <script>
+        function togglePantallaCompleta() {
+            const visor = document.getElementById('visorPdf');
+            if (!visor) return;
+            if (!document.fullscreenElement) {
+                visor.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen();
+            }
+        }
+    </script>
 </body>
 </html>

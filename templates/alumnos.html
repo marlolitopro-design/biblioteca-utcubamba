@@ -8,9 +8,14 @@
         <h2 class="fw-bold text-dark mb-1"><i class="bi bi-people-fill me-2 text-primary"></i>Padrón de Estudiantes</h2>
         <p class="text-muted mb-0">Gestión de cuentas institucionales para las 4 carreras profesionales.</p>
     </div>
-    <button class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#modalNuevoAlumno">
-        <i class="bi bi-person-plus-fill me-1"></i> Registrar Nuevo Estudiante
-    </button>
+    <div class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-success fw-semibold" data-bs-toggle="modal" data-bs-target="#modalImportarAlumnos">
+            <i class="bi bi-file-earmark-excel me-1"></i> Importar Excel (.xlsx)
+        </button>
+        <button class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#modalNuevoAlumno">
+            <i class="bi bi-person-plus-fill me-1"></i> Registrar Nuevo Estudiante
+        </button>
+    </div>
 </div>
 
 <!-- Filtros y Buscador de Alumnos -->
@@ -130,6 +135,58 @@
     </div>
 </div>
 
+<!-- MODAL: IMPORTAR ALUMNOS DESDE EXCEL -->
+<div class="modal fade" id="modalImportarAlumnos" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title fs-6"><i class="bi bi-file-earmark-excel me-2"></i>Importar Aula desde Excel (.xlsx)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/admin/alumnos/importar" enctype="multipart/form-data">
+                <div class="modal-body p-4">
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small fw-semibold text-secondary">Programa de Estudios del Aula</label>
+                            <select name="carrera_id" class="form-select" required>
+                                <option value="" selected disabled>Seleccionar carrera...</option>
+                                {% for c in carreras %}
+                                    <option value="{{ c.carrera_id }}">{{ c.codigo }} - {{ c.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold text-secondary">Ciclo</label>
+                            <select name="ciclo" class="form-select" required>
+                                <option value="I">I</option>
+                                <option value="II">II</option>
+                                <option value="III">III</option>
+                                <option value="IV">IV</option>
+                                <option value="V">V</option>
+                                <option value="VI" selected>VI</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Archivo Excel (.xlsx)</label>
+                        <input type="file" name="archivo_excel" accept=".xlsx" class="form-control" required>
+                    </div>
+                    <div class="alert alert-light border small text-muted mb-0">
+                        <i class="bi bi-info-circle text-success me-1"></i>
+                        Formato: <strong>Columna A: DNI</strong> y <strong>Columna B: Apellidos y Nombres</strong>. A todos se les creará su cuenta con su DNI como contraseña inicial.
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success btn-sm fw-semibold">
+                        <i class="bi bi-upload me-1"></i> Importar Estudiantes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- MODAL: REGISTRAR NUEVO ALUMNO -->
 <div class="modal fade" id="modalNuevoAlumno" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -225,12 +282,12 @@
                         <div class="col-4">
                             <label class="form-label small fw-semibold text-secondary">Ciclo</label>
                             <select name="ciclo" id="edit_ciclo" class="form-select" required>
-                                <option value="I">I</option>
-                                <option value="II">II</option>
-                                <option value="III">III</option>
-                                <option value="IV">IV</option>
-                                <option value="V">V</option>
-                                <option value="VI">VI</option>
+                                <option value="1">I</option>
+                                <option value="2">II</option>
+                                <option value="3">III</option>
+                                <option value="4">IV</option>
+                                <option value="5">V</option>
+                                <option value="6">VI</option>
                             </select>
                         </div>
                     </div>

@@ -1576,7 +1576,7 @@ def pagina_no_encontrada(e):
     <div style="font-family:sans-serif;text-align:center;margin-top:80px;">
         <h2>404 — Página no encontrada</h2>
         <p>La ruta solicitada no existe en SIGEB.</p>
-        <a href="/catalogo" style="padding:10px 18px;background:#0f2b48;color:#fff;text-decoration:none;border-radius:6px;">Volver al Catálogo</a>
+        <a href="/catalogo" target="_top" style="padding:10px 18px;background:#0f2b48;color:#fff;text-decoration:none;border-radius:6px;">Volver al Catálogo</a>
     </div>
     """, 404
 

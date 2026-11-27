@@ -1040,6 +1040,187 @@ def listar_alumnos():
     conn.close()
 
     return render_template('alumnos.html', alumnos=alumnos, carreras=carreras, busqueda=busqueda, carrera_sel=carrera_filtro)
+@app.route('/admin/alumnos/excel')
+def exportar_alumnos_excel():
+    if not session.get('usuario') or session['usuario']['rol'] != 'ADMIN':
+        flash('Acceso restringido para el administrador.', 'warning')
+        return redirect(url_for('login'))
+
+    busqueda = request.args.get('q', '').strip()
+    carrera_filtro = request.args.get('carrera', '').strip()
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    carrera_titulo = "TODAS LAS CARRERAS"
+    if carrera_filtro and carrera_filtro.isdigit():
+        cursor.execute("SELECT codigo, nombre FROM Carreras WHERE carrera_id = ?", (int(carrera_filtro),))
+        c_row = cursor.fetchone()
+        if c_row:
+            carrera_titulo = f"{c_row[0]} - {c_row[1]}"
+
+    query = """
+        SELECT u.dni, u.apellidos, u.nombres, COALESCE(c.codigo, '-'), COALESCE(c.nombre, '-'), u.ciclo, u.estado
+        FROM Usuarios u
+        LEFT JOIN Carreras c ON u.carrera_id = c.carrera_id
+        WHERE u.rol = 'ALUMNO'
+    """
+    params = []
+    if busqueda:
+        query += " AND (u.dni LIKE ? OR u.nombres LIKE ? OR u.apellidos LIKE ?)"
+        params.extend([f"%{busqueda}%", f"%{busqueda}%", f"%{busqueda}%"])
+    if carrera_filtro and carrera_filtro.isdigit():
+        query += " AND u.carrera_id = ?"
+        params.append(int(carrera_filtro))
+
+    query += " ORDER BY COALESCE(c.codigo, ''), u.ciclo ASC, u.apellidos ASC, u.nombres ASC"
+    cursor.execute(query, params)
+    filas = cursor.fetchall()
+    conn.close()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Padrón de Estudiantes"
+
+    header_fill = PatternFill(start_color="0F2B48", end_color="0F2B48", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True)
+    ok_fill = PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid")
+    bad_fill = PatternFill(start_color="FEE2E2", end_color="FEE2E2", fill_type="solid")
+
+    ws.append([f"IESTP UTCUBAMBA — PADRÓN DE ESTUDIANTES ({carrera_titulo})"])
+    ws["A1"].font = Font(size=13, bold=True, color="0F2B48")
+    ws.append([f"Generado el: {ahora_peru().strftime('%d/%m/%Y %H:%M')} (Hora Perú) | Total estudiantes: {len(filas)}"])
+    ws.append([])
+
+    encabezados = ["N°", "DNI", "Apellidos", "Nombres", "Carrera", "Programa de Estudios", "Ciclo", "Estado"]
+    ws.append(encabezados)
+    for col in range(1, len(encabezados) + 1):
+        c = ws.cell(row=4, column=col)
+        c.fill = header_fill
+        c.font = header_font
+        c.alignment = Alignment(horizontal="center", vertical="center")
+
+    for idx, r in enumerate(filas, start=1):
+        estado = r[6]
+        ws.append([idx, r[0], r[1], r[2], r[3], r[4], f"Ciclo {r[5]}", estado])
+        cell_est = ws.cell(row=ws.max_row, column=8)
+        cell_est.alignment = Alignment(horizontal="center")
+        if estado == 'ACTIVO':
+            cell_est.fill = ok_fill
+        else:
+            cell_est.fill = bad_fill
+
+    for col_cells in ws.columns:
+        max_len = max(len(str(cell.value or "")) for cell in col_cells)
+        ws.column_dimensions[col_cells[0].column_letter].width = min(max_len + 4, 42)
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    nombre = f"Estudiantes_SIGEB_{ahora_peru().strftime('%Y%m%d_%H%M')}.xlsx"
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=nombre,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+
+@app.route('/admin/alumnos/pdf')
+def exportar_alumnos_pdf():
+    if not session.get('usuario') or session['usuario']['rol'] != 'ADMIN':
+        flash('Acceso restringido para el administrador.', 'warning')
+        return redirect(url_for('login'))
+
+    busqueda = request.args.get('q', '').strip()
+    carrera_filtro = request.args.get('carrera', '').strip()
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    carrera_titulo = "TODAS LAS CARRERAS"
+    if carrera_filtro and carrera_filtro.isdigit():
+        cursor.execute("SELECT codigo, nombre FROM Carreras WHERE carrera_id = ?", (int(carrera_filtro),))
+        c_row = cursor.fetchone()
+        if c_row:
+            carrera_titulo = f"{c_row[0]} - {c_row[1]}"
+
+    query = """
+        SELECT u.dni, u.apellidos, u.nombres, COALESCE(c.codigo, '-'), u.ciclo, u.estado
+        FROM Usuarios u
+        LEFT JOIN Carreras c ON u.carrera_id = c.carrera_id
+        WHERE u.rol = 'ALUMNO'
+    """
+    params = []
+    if busqueda:
+        query += " AND (u.dni LIKE ? OR u.nombres LIKE ? OR u.apellidos LIKE ?)"
+        params.extend([f"%{busqueda}%", f"%{busqueda}%", f"%{busqueda}%"])
+    if carrera_filtro and carrera_filtro.isdigit():
+        query += " AND u.carrera_id = ?"
+        params.append(int(carrera_filtro))
+
+    query += " ORDER BY COALESCE(c.codigo, ''), u.ciclo ASC, u.apellidos ASC, u.nombres ASC"
+    cursor.execute(query, params)
+    filas = cursor.fetchall()
+    conn.close()
+
+    output = BytesIO()
+    doc = SimpleDocTemplate(output, pagesize=letter, topMargin=36, bottomMargin=36, leftMargin=32, rightMargin=32)
+    styles = getSampleStyleSheet()
+    elementos = []
+
+    elementos.append(Paragraph("<b>IESTP UTCUBAMBA — PADRÓN OFICIAL DE ESTUDIANTES</b>", styles['Title']))
+    elementos.append(Paragraph(f"<b>Filtro:</b> {carrera_titulo} &nbsp;|&nbsp; <b>Total:</b> {len(filas)} &nbsp;|&nbsp; <b>Fecha:</b> {ahora_peru().strftime('%d/%m/%Y %H:%M')}", styles['Normal']))
+    elementos.append(Spacer(1, 12))
+
+    datos = [["N°", "DNI", "Apellidos y Nombres", "Carrera", "Ciclo", "Estado"]]
+    estilos = [
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0F2B48')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 9),
+        ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#CBD5E1')),
+        ('FONTSIZE', (0, 1), (-1, -1), 8.5),
+        ('TOPPADDING', (0, 0), (-1, -1), 5),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+    ]
+
+    if not filas:
+        datos.append(["-", "-", "No se encontraron estudiantes con el filtro seleccionado.", "-", "-", "-"])
+    else:
+        for idx, r in enumerate(filas, start=1):
+            estado = r[5]
+            datos.append([
+                str(idx),
+                str(r[0]),
+                Paragraph(f"{r[1]} {r[2]}", styles['Normal']),
+                str(r[3]),
+                f"Ciclo {r[4]}",
+                estado
+            ])
+            if idx % 2 == 0:
+                estilos.append(('BACKGROUND', (0, idx), (-1, idx), colors.HexColor('#F8FAFC')))
+            if estado == 'ACTIVO':
+                estilos.append(('TEXTCOLOR', (-1, idx), (-1, idx), colors.HexColor('#166534')))
+            else:
+                estilos.append(('TEXTCOLOR', (-1, idx), (-1, idx), colors.HexColor('#991B1B')))
+
+    tabla = Table(datos, colWidths=[28, 65, 240, 62, 55, 70])
+    tabla.setStyle(TableStyle(estilos))
+    elementos.append(tabla)
+
+    doc.build(elementos)
+    output.seek(0)
+    nombre = f"Estudiantes_SIGEB_{ahora_peru().strftime('%Y%m%d_%H%M')}.pdf"
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=nombre,
+        mimetype="application/pdf"
+    )
 
 @app.route('/admin/alumnos/crear', methods=['GET', 'POST'])
 def crear_alumno():

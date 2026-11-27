@@ -1332,6 +1332,178 @@ def listar_libros():
     conn.close()
     return render_template('libros.html', libros=libros, carreras=carreras, en_mantenimiento=en_mantenimiento)
 
+@app.route('/admin/inventario/excel')
+def exportar_inventario_excel():
+    if not session.get('usuario') or session['usuario']['rol'] != 'ADMIN':
+        flash('Acceso restringido para el administrador.', 'warning')
+        return redirect(url_for('login'))
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT e.codigo_patrimonio, l.titulo, l.autor, COALESCE(l.editorial, '-'),
+               COALESCE(CAST(l.anio_publicacion AS VARCHAR(10)), 'S/F'),
+               l.tipo_recurso, e.ubicacion_estante, e.estado_fisico, l.libro_id
+        FROM Ejemplares e
+        JOIN Libros l ON e.libro_id = l.libro_id
+        WHERE l.tipo_recurso IN ('FISICO', 'HIBRIDO')
+        ORDER BY l.titulo ASC, e.codigo_patrimonio ASC
+    """)
+    filas = cursor.fetchall()
+
+    carreras_map = {}
+    cursor.execute("""
+        SELECT lc.libro_id, c.codigo
+        FROM LibroCarrera lc
+        JOIN Carreras c ON lc.carrera_id = c.carrera_id
+    """)
+    for lid, cod in cursor.fetchall():
+        carreras_map.setdefault(lid, []).append(cod)
+    conn.close()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Inventario Físico"
+
+    header_fill = PatternFill(start_color="0F2B48", end_color="0F2B48", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True)
+    ok_fill = PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid")
+    warn_fill = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
+    bad_fill = PatternFill(start_color="FEE2E2", end_color="FEE2E2", fill_type="solid")
+
+    ws.append(["IESTP UTCUBAMBA — INVENTARIO DE LIBROS FÍSICOS E HÍBRIDOS (SIGEB)"])
+    ws["A1"].font = Font(size=13, bold=True, color="0F2B48")
+    ws.append([f"Generado el: {ahora_peru().strftime('%d/%m/%Y %H:%M')} (Hora Perú) | Total de ejemplares físicos: {len(filas)}"])
+    ws.append([])
+
+    encabezados = ["N°", "Código Patrimonial", "Título del Libro", "Autor", "Editorial", "Año", "Carreras", "Tipo", "Ubicación / Estante", "Estado"]
+    ws.append(encabezados)
+    for col in range(1, len(encabezados) + 1):
+        c = ws.cell(row=4, column=col)
+        c.fill = header_fill
+        c.font = header_font
+        c.alignment = Alignment(horizontal="center", vertical="center")
+
+    for idx, r in enumerate(filas, start=1):
+        cods = ", ".join(carreras_map.get(r[8], [])) or "-"
+        estado = r[7]
+        ws.append([idx, r[0], r[1], r[2], r[3], r[4], cods, r[5], r[6], estado])
+        cell_est = ws.cell(row=ws.max_row, column=10)
+        cell_est.alignment = Alignment(horizontal="center")
+        if estado == 'DISPONIBLE':
+            cell_est.fill = ok_fill
+        elif estado in ('MANTENIMIENTO', 'PRESTADO'):
+            cell_est.fill = warn_fill
+        elif estado == 'BAJA':
+            cell_est.fill = bad_fill
+
+    for col_cells in ws.columns:
+        max_len = max(len(str(cell.value or "")) for cell in col_cells)
+        ws.column_dimensions[col_cells[0].column_letter].width = min(max_len + 4, 42)
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    nombre = f"Inventario_Fisico_SIGEB_{ahora_peru().strftime('%Y%m%d_%H%M')}.xlsx"
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=nombre,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+
+@app.route('/admin/inventario/pdf')
+def exportar_inventario_pdf():
+    if not session.get('usuario') or session['usuario']['rol'] != 'ADMIN':
+        flash('Acceso restringido para el administrador.', 'warning')
+        return redirect(url_for('login'))
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT e.codigo_patrimonio, l.titulo, l.autor,
+               COALESCE(CAST(l.anio_publicacion AS VARCHAR(10)), 'S/F'),
+               l.tipo_recurso, e.ubicacion_estante, e.estado_fisico, l.libro_id
+        FROM Ejemplares e
+        JOIN Libros l ON e.libro_id = l.libro_id
+        WHERE l.tipo_recurso IN ('FISICO', 'HIBRIDO')
+        ORDER BY l.titulo ASC, e.codigo_patrimonio ASC
+    """)
+    filas = cursor.fetchall()
+
+    carreras_map = {}
+    cursor.execute("""
+        SELECT lc.libro_id, c.codigo
+        FROM LibroCarrera lc
+        JOIN Carreras c ON lc.carrera_id = c.carrera_id
+    """)
+    for lid, cod in cursor.fetchall():
+        carreras_map.setdefault(lid, []).append(cod)
+    conn.close()
+
+    output = BytesIO()
+    doc = SimpleDocTemplate(output, pagesize=landscape(letter), topMargin=34, bottomMargin=34, leftMargin=28, rightMargin=28)
+    styles = getSampleStyleSheet()
+    elementos = []
+
+    elementos.append(Paragraph("<b>IESTP UTCUBAMBA — INVENTARIO DE LIBROS FÍSICOS E HÍBRIDOS</b>", styles['Title']))
+    elementos.append(Paragraph(f"Generado el: {ahora_peru().strftime('%d/%m/%Y %H:%M')} (Hora Perú) &nbsp;|&nbsp; Total ejemplares: {len(filas)}", styles['Normal']))
+    elementos.append(Spacer(1, 12))
+
+    datos = [["N°", "Código", "Título del Libro", "Autor", "Año", "Carreras", "Tipo", "Estante", "Estado"]]
+    estilos = [
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0F2B48')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 8.5),
+        ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#CBD5E1')),
+        ('FONTSIZE', (0, 1), (-1, -1), 8),
+        ('TOPPADDING', (0, 0), (-1, -1), 5),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+    ]
+
+    if not filas:
+        datos.append(["-", "-", "No hay ejemplares físicos registrados.", "-", "-", "-", "-", "-", "-"])
+    else:
+        for idx, r in enumerate(filas, start=1):
+            cods = ", ".join(carreras_map.get(r[7], [])) or "-"
+            estado = r[6]
+            datos.append([
+                str(idx),
+                str(r[0]),
+                Paragraph(str(r[1]), styles['Normal']),
+                Paragraph(str(r[2]), styles['Normal']),
+                str(r[3]),
+                cods,
+                str(r[4]),
+                str(r[5]),
+                estado
+            ])
+            if idx % 2 == 0:
+                estilos.append(('BACKGROUND', (0, idx), (-1, idx), colors.HexColor('#F8FAFC')))
+            if estado == 'BAJA':
+                estilos.append(('TEXTCOLOR', (-1, idx), (-1, idx), colors.HexColor('#991B1B')))
+            elif estado == 'DISPONIBLE':
+                estilos.append(('TEXTCOLOR', (-1, idx), (-1, idx), colors.HexColor('#166534')))
+
+    tabla = Table(datos, colWidths=[24, 78, 195, 125, 34, 65, 52, 85, 76])
+    tabla.setStyle(TableStyle(estilos))
+    elementos.append(tabla)
+
+    doc.build(elementos)
+    output.seek(0)
+    nombre = f"Inventario_Fisico_SIGEB_{ahora_peru().strftime('%Y%m%d_%H%M')}.pdf"
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=nombre,
+        mimetype="application/pdf"
+    )
+
 @app.route('/admin/libros/crear', methods=['GET', 'POST'])
 def crear_libro():
     if request.method == 'GET':

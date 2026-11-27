@@ -1357,8 +1357,8 @@ def exportar_inventario_excel():
         FROM LibroCarrera lc
         JOIN Carreras c ON lc.carrera_id = c.carrera_id
     """)
-    for lid, cod in cursor.fetchall():
-        carreras_map.setdefault(lid, []).append(cod)
+    for row_c in cursor.fetchall():
+        carreras_map.setdefault(row_c[0], []).append(row_c[1])
     conn.close()
 
     wb = openpyxl.Workbook()
@@ -1438,8 +1438,8 @@ def exportar_inventario_pdf():
         FROM LibroCarrera lc
         JOIN Carreras c ON lc.carrera_id = c.carrera_id
     """)
-    for lid, cod in cursor.fetchall():
-        carreras_map.setdefault(lid, []).append(cod)
+    for row_c in cursor.fetchall():
+        carreras_map.setdefault(row_c[0], []).append(row_c[1])
     conn.close()
 
     output = BytesIO()

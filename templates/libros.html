@@ -8,9 +8,17 @@
         <h2 class="fw-bold text-dark mb-1"><i class="bi bi-journals me-2 text-primary"></i>Inventario Bibliográfico</h2>
         <p class="text-muted mb-0">Gestión de títulos, edición de estantes, copias físicas individuales y reparaciones.</p>
     </div>
-    <button class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#modalNuevoLibro">
-        <i class="bi bi-plus-circle me-1"></i> Registrar Nuevo Libro
-    </button>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('exportar_inventario_excel') }}" class="btn btn-success btn-sm fw-semibold d-flex align-items-center">
+            <i class="bi bi-file-earmark-excel me-1"></i> Excel
+        </a>
+        <a href="{{ url_for('exportar_inventario_pdf') }}" class="btn btn-danger btn-sm fw-semibold d-flex align-items-center">
+            <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+        </a>
+        <button class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#modalNuevoLibro">
+            <i class="bi bi-plus-circle me-1"></i> Registrar Nuevo Libro
+        </button>
+    </div>
 </div>
 
 <!-- PANEL DE EJEMPLARES EN MANTENIMIENTO / REPARACIÓN -->

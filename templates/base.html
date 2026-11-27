@@ -83,24 +83,24 @@
                     <!-- Menú Alumno -->
                     {% if session.get('usuario') and session['usuario']['rol'] == 'ALUMNO' %}
                     <li class="nav-item">
-                        <a class="nav-link text-white fw-semibold" href="/alumno/inicio">
+                        <a class="nav-link text-white fw-semibold text-nowrap" href="/alumno/inicio">
                             <i class="bi bi-house-door me-1"></i> Mi Inicio
                         </a>
                     </li>
                     {% endif %}
 
                     <li class="nav-item">
-                        <a class="nav-link text-white fw-semibold" href="/catalogo"><i class="bi bi-grid me-1"></i> Catálogo</a>
+                        <a class="nav-link text-white fw-semibold text-nowrap" href="/catalogo"><i class="bi bi-grid me-1"></i> Catálogo</a>
                     </li>
                     
                     {% if session.get('usuario') and session['usuario']['rol'] == 'ALUMNO' %}
                     <li class="nav-item">
-                        <a class="nav-link text-info fw-semibold" href="/alumno/mis-prestamos">
+                        <a class="nav-link text-info fw-semibold text-nowrap" href="/alumno/mis-prestamos">
                             <i class="bi bi-person-badge me-1"></i> Mi Carnet
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-white fw-semibold" href="/alumno/perfil">
+                        <a class="nav-link text-white fw-semibold text-nowrap" href="/alumno/perfil">
                             <i class="bi bi-person-gear me-1"></i> Perfil
                         </a>
                     </li>
@@ -109,27 +109,27 @@
                     <!-- Menú Administrador -->
                     {% if session.get('usuario') and session['usuario']['rol'] == 'ADMIN' %}
                     <li class="nav-item">
-                        <a class="nav-link text-info fw-semibold" href="/admin/dashboard">
+                        <a class="nav-link text-info fw-semibold text-nowrap" href="/admin/dashboard">
                             <i class="bi bi-speedometer2 me-1"></i> Menú Principal
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-warning fw-semibold" href="/admin/mostrador">
+                        <a class="nav-link text-warning fw-semibold text-nowrap" href="/admin/mostrador">
                             <i class="bi bi-pc-display me-1"></i> Mostrador
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-white fw-semibold" href="/admin/alumnos">
+                        <a class="nav-link text-white fw-semibold text-nowrap" href="/admin/alumnos">
                             <i class="bi bi-people-fill me-1"></i> Estudiantes
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-white fw-semibold" href="/admin/libros">
+                        <a class="nav-link text-white fw-semibold text-nowrap" href="/admin/libros">
                             <i class="bi bi-journals me-1"></i> Inventario
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-white fw-semibold" href="/admin/perfil">
+                        <a class="nav-link text-white fw-semibold text-nowrap" href="/admin/perfil">
                             <i class="bi bi-person-gear me-1"></i> Perfil
                         </a>
                     </li>
@@ -172,6 +172,10 @@
             IESTP Utcubamba — Bagua Grande, Amazonas | Cobertura: APSTI • Enfermería Técnica • Producción Agropecuaria • Contabilidad
         </div>
     </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

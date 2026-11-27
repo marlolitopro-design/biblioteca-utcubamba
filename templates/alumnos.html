@@ -9,10 +9,16 @@
         <p class="text-muted mb-0">Gestión de cuentas institucionales para las 4 carreras profesionales.</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-        <button class="btn btn-success fw-semibold" data-bs-toggle="modal" data-bs-target="#modalImportarAlumnos">
+        <a href="{{ url_for('exportar_alumnos_excel', q=busqueda, carrera=carrera_sel) }}" class="btn btn-outline-success btn-sm fw-semibold d-flex align-items-center">
+            <i class="bi bi-file-earmark-excel me-1"></i> Excel
+        </a>
+        <a href="{{ url_for('exportar_alumnos_pdf', q=busqueda, carrera=carrera_sel) }}" class="btn btn-outline-danger btn-sm fw-semibold d-flex align-items-center">
+            <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+        </a>
+        <button class="btn btn-success btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#modalImportarAlumnos">
             <i class="bi bi-file-earmark-excel me-1"></i> Importar Excel (.xlsx)
         </button>
-        <button class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#modalNuevoAlumno">
+        <button class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#modalNuevoAlumno">
             <i class="bi bi-person-plus-fill me-1"></i> Registrar Nuevo Estudiante
         </button>
     </div>
